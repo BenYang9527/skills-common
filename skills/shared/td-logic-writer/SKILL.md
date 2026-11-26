@@ -1,6 +1,6 @@
 ---
 name: td-logic-writer
-description: Write or revise concise, evidence-aware judgment articles for personal knowledge work. Use when the user wants to turn messy notes into a reusable concept boundary, project cognition, judgment standard, decision research note, or personal strategy across technical, career, health/beauty, relationship, life-decision, or similar domains. Direct invocation is allowed when explicitly named; otherwise prefer td-logic-writing-flow to route broader Obsidian/MyDigitalGarden writing tasks. Do not use for atomic notes, MOC maps, deep-learn/light-learn lessons, DAG learning paths, casual idea capture, or formal technical reports/plans handled by tech-doc-writer.
+description: Write or revise concise, evidence-aware judgment articles for personal knowledge work. Use when the user wants to turn messy notes into a reusable concept boundary, project cognition, judgment standard, decision research note, or personal strategy across technical, career, health/beauty, relationship, life-decision, or similar domains. Direct invocation is allowed when explicitly named; otherwise prefer td-logic-writing-flow to route broader Obsidian/MyDigitalGarden writing tasks. Do not use for atomic notes, MOC maps, deep-learn/light-learn lessons, DAG learning paths, casual idea capture, or formal technical reports/plans handled by td-tech-doc.
 ---
 
 # TD Logic Writer
@@ -40,7 +40,7 @@ Use this skill when the article is doing sensemaking: turning facts, options, co
 - MOC / 知识地图：组织链接和知识网络。
 - deep-learn / light-learn / DAG：学习型内容生产链路。
 - 普通产品灵感：除非用户要升级成策略或判断文。
-- 正式技术方案、报告、调研、测试报告：交给 **tech-doc-writer**。
+- 正式技术方案、报告、调研、测试报告：交给 **td-tech-doc**。
 
 拿不准时看任务：帮助未来的自己判断、选择、负责、止损，或为陌生读者写清一个概念与机制，都可使用本 skill；其他任务转给对应链路。
 

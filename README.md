@@ -70,7 +70,7 @@ Replace `td-logic-writer` with the target skill name. Add `-g` to install that s
 | [td-logic-writing-flow](skills/shared/td-logic-writing-flow/SKILL.md) | Route Obsidian writing tasks and enforce review gates. |
 | [td-progress](skills/shared/td-progress/SKILL.md) | Review task progress and track milestones. |
 | [td-wrong-way](skills/shared/td-wrong-way/SKILL.md) | Flag when a question, judgment, or action misses what matters, and reframe the problem when needed. |
-| [tech-doc-writer](skills/shared/tech-doc-writer/SKILL.md) | Draft technical docs with a structured pipeline. |
+| [td-tech-doc](skills/shared/td-tech-doc/SKILL.md) | Draft technical docs with a structured pipeline. |
 | [td-external-agent](skills/shared/td-external-agent/README.md) | Delegate tasks to Codex, Claude Code, CodeBuddy or DSH CLI. |
 
 ## Layout

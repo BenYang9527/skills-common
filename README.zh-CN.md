@@ -70,7 +70,7 @@ npx skills@latest use YangZhaoWeblog/skills-common@td-logic-writer
 | [td-logic-writing-flow](skills/shared/td-logic-writing-flow/SKILL.md) | 分流 Obsidian 写作任务，并执行骨架门与审查门。 |
 | [td-progress](skills/shared/td-progress/SKILL.md) | 回顾任务进展，逐项跟踪里程碑。 |
 | [td-wrong-way](skills/shared/td-wrong-way/SKILL.md) | 主动指出提问、判断或做法漏掉的关键，必要时重提问题。 |
-| [tech-doc-writer](skills/shared/tech-doc-writer/SKILL.md) | 用结构化流程写技术文档。 |
+| [td-tech-doc](skills/shared/td-tech-doc/SKILL.md) | 用结构化流程写技术文档。 |
 | [td-external-agent](skills/shared/td-external-agent/README.zh-CN.md) | 调用 Codex、Claude Code、CodeBuddy 或 DSH CLI 执行任务。 |
 
 ## 目录
