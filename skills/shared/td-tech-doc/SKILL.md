@@ -1,6 +1,6 @@
 ---
 name: td-tech-doc
-description: 编写、改写或审查正式技术文档，包括变更方案、调研、测试报告、选型和操作手册。
+description: 编写、改写或审查技术文档，包括技术概念说明、变更方案、调研、测试报告、选型和操作手册。
 metadata:
   author: yangzhao
   version: 4.2.0

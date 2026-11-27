@@ -67,10 +67,9 @@ npx skills@latest use YangZhaoWeblog/skills-common@td-logic-writer
 | [td-cross-domain](skills/shared/td-cross-domain/SKILL.md) | 运用跨学科思维，借鉴并比较不同领域的做法。 |
 | [td-first-principles](skills/shared/td-first-principles/SKILL.md) | 追到可信的事实与约束，看清本质后再定目标和方法。 |
 | [td-logic-writer](skills/shared/td-logic-writer/SKILL.md) | 把混乱材料写成精炼的判断系统型文章。 |
-| [td-logic-writing-flow](skills/shared/td-logic-writing-flow/SKILL.md) | 分流 Obsidian 写作任务，并执行骨架门与审查门。 |
 | [td-progress](skills/shared/td-progress/SKILL.md) | 回顾任务进展，逐项跟踪里程碑。 |
 | [td-wrong-way](skills/shared/td-wrong-way/SKILL.md) | 主动指出提问、判断或做法漏掉的关键，必要时重提问题。 |
-| [td-tech-doc](skills/shared/td-tech-doc/SKILL.md) | 用结构化流程写技术文档。 |
+| [td-tech-doc](skills/shared/td-tech-doc/SKILL.md) | 编写技术概念说明、方案、调研、测试报告和操作手册。 |
 | [td-external-agent](skills/shared/td-external-agent/README.zh-CN.md) | 调用 Codex、Claude Code、CodeBuddy 或 DSH CLI 执行任务。 |
 
 ## 目录

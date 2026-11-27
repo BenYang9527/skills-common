@@ -1,11 +1,11 @@
 ---
 name: td-logic-writer
-description: Write or revise concise, evidence-aware judgment articles for personal knowledge work. Use when the user wants to turn messy notes into a reusable concept boundary, project cognition, judgment standard, decision research note, or personal strategy across technical, career, health/beauty, relationship, life-decision, or similar domains. Direct invocation is allowed when explicitly named; otherwise prefer td-logic-writing-flow to route broader Obsidian/MyDigitalGarden writing tasks. Do not use for atomic notes, MOC maps, deep-learn/light-learn lessons, DAG learning paths, casual idea capture, or formal technical reports/plans handled by td-tech-doc.
+description: 编写和审查个人判断文章与决策笔记。用于需要明确判断条件、证据、取舍或改变决定的条件的写作任务。
 ---
 
 # TD Logic Writer
 
-把混乱材料整理成可理解、可复用的判断或解释。以尽可能少的阅读成本让目标读者正确理解或使用，受准确性、必要关系和关键边界约束。个人决策让未来的自己恢复判断；解释型博文让陌生读者独立理解。
+把混乱材料写成能复用的个人判断，保留决定、依据和改变决定的条件。
 
 ## Read First
 
@@ -21,9 +21,7 @@ description: Write or revise concise, evidence-aware judgment articles for perso
 
 ## Boundary
 
-Use this skill when the article is doing sensemaking: turning facts, options, concepts, risks, or lived experience into a reusable judgment model.
-
-也适用于用户要求成文的解释型博文：围绕明确问题讲清概念或机制，让陌生读者独立理解；不强制转成判断标准文。交互式深度教学仍走学习链路。
+用于将事实、选项或经验写成个人判断与决策依据。
 
 典型对象：
 
@@ -40,9 +38,7 @@ Use this skill when the article is doing sensemaking: turning facts, options, co
 - MOC / 知识地图：组织链接和知识网络。
 - deep-learn / light-learn / DAG：学习型内容生产链路。
 - 普通产品灵感：除非用户要升级成策略或判断文。
-- 正式技术方案、报告、调研、测试报告：交给 **td-tech-doc**。
-
-拿不准时看任务：帮助未来的自己判断、选择、负责、止损，或为陌生读者写清一个概念与机制，都可使用本 skill；其他任务转给对应链路。
+- 技术概念说明、方案、报告、调研和测试报告：交给 **td-tech-doc**。
 
 ## 先选文章类型
 
@@ -51,7 +47,6 @@ Use this skill when the article is doing sensemaking: turning facts, options, co
 | 类型 | 读者最后要获得什么 |
 | --- | --- |
 | 概念边界 | 定义、边界、容易混淆的对象与使用后果 |
-| 解释型博文 | 必要背景、概念和机制之间的关系，以及适用边界 |
 | 项目认知 | 责任边界、关键关系与负责人的判断点 |
 | 判断标准 | 可复用的判断条件、反例与动作 |
 | 证据型决策 | 默认选择、改变选择的条件、候选结论与停止条件 |
@@ -86,6 +81,10 @@ Use this skill when the article is doing sensemaking: turning facts, options, co
 - 不写默认总结。仅在读者确需综合判断或集中执行清单、且通过删除检验时保留。
 - Obsidian 文件名已经是页面标题时，不要在正文重复总标题。
 - 不默认创建“一句话结论”章节；需要提前显性化主线时，用开场短段，不新增格式化标题。
+
+## 独立审阅
+
+新写、重写、大改、高影响或带图的个人文章，按[审阅清单](references/review-checklist.md)由独立 reviewer 核对候选稿。记录候选 SHA-256、审阅调用、原始结论和轮次。通过后写入目标并核对哈希。候选改动后重新审阅。局部小改自审。
 
 ## Output Behavior
 
