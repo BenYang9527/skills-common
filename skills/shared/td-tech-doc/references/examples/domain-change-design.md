@@ -43,8 +43,8 @@ type LoanPermit struct {
 
 | **类型、字段** | **变更类型** | **变更内容** |
 | :--- | :--- | :--- |
-| **LoanPermit.ExpiresAt** | 新增 | + **新凭证** 使用 Unix 秒，签发时须晚于账本时间。<br>+ **旧凭证** 缺少该字段时，继续长期有效。 |
-| **LoanPermit.Status** | 取值扩展 | + **存储状态** 新增 **revoked**。<br>+ **查询状态** 已到期的 **active** 返回 **expired**，不写回。 |
+| **LoanPermit.ExpiresAt** | 新增 | + **新凭证** 使用 Unix 秒，签发时须晚于账本时间；<br>+ **旧凭证** 缺少该字段时，继续长期有效 |
+| **LoanPermit.Status** | 取值扩展 | + **存储状态** 新增 **revoked**；<br>+ **查询状态** 已到期的 **active** 返回 **expired**，不写回 |
 
 # 三、合约方法设计
 
@@ -78,6 +78,6 @@ type LoanPermitRevoked struct {
 
 | **合约方法** | **变更类型** | **变更说明** | **事件** |
 | :--- | :--- | :--- | :--- |
-| **IssueLoanPermit** | 请求字段新增 + 业务规则调整 | + **入参** 新增 **expiresAt**。<br>+ **签发条件** 凭证 ID 未使用，展品无有效凭证。<br>+ **写入** 同一交易保存凭证与当前索引。 | **LoanPermitIssued** |
-| **RevokeLoanPermit** | 新增 | + **权限** 按链上调用身份核对馆方签发角色。<br>+ **撤销范围** 仅限未到期的有效凭证。<br>+ **写入** 状态改为 **revoked**，同时删除当前索引。 | **LoanPermitRevoked** |
-| **GetLoanPermit** | 响应字段新增 + 业务规则调整 | + **出参** 新增 **expiresAt**。<br>+ **状态计算** 以查询时的账本时间判定是否到期。 | — |
+| **IssueLoanPermit** | 请求字段新增 + 业务规则调整 | + **入参** 新增 **expiresAt**；<br>+ **签发条件** 凭证 ID 未使用，展品无有效凭证；<br>+ **写入** 同一交易保存凭证与当前索引 | **LoanPermitIssued** |
+| **RevokeLoanPermit** | 新增 | + **权限** 按链上调用身份核对馆方签发角色；<br>+ **撤销范围** 仅限未到期的有效凭证；<br>+ **写入** 状态改为 **revoked**，同时删除当前索引 | **LoanPermitRevoked** |
+| **GetLoanPermit** | 响应字段新增 + 业务规则调整 | + **出参** 新增 **expiresAt**；<br>+ **状态计算** 以查询时的账本时间判定是否到期 | - |
