@@ -1,6 +1,9 @@
 # 一、背景
 
-设备点检新增完成期限和逐项结果；需要复核的设备先复核再点检。
+**点检员**提交点检单时可填写完成期限，完成点检时逐项记录结果。<br>
+**复核员**可通过或退回需复核的点检单。通过后，点检员才能开始点检。
+
+**需求单**　https://example.org/inspections/18
 
 ```mermaid
 stateDiagram-v2
@@ -21,37 +24,37 @@ stateDiagram-v2
 
 | **表** | **变更类型** | **变更内容** |
 | :--- | :--- | :--- |
-| **inspection** | 修改 | 新增可空的完成期限 **due_date** |
-| **inspection_item** | 新增 | 点检明细；单内 **item_code** 唯一，**result** 取 **pass** 或 **fail** |
+| **inspection** | 修改 | 新增 **due_date**，为空表示未设完成期限 |
+| **inspection_item** | 新增 | **inspection_id** 关联 **inspection.id**，同一单内 **item_code** 唯一<br>**result** 取 **pass** 或 **fail** |
 
-**inspection_review** 保存最近一次复核结论；**inspection_action** 保存动作历史。
+**inspection_review** 只保存最近一次复核结论，历次操作通过 **inspection_action** 查询。
 
 # 三、接口变更
+
+**完整接口文档**　https://example.org/inspections/api
 
 ## 3.1 前后端接口变更说明
 
 | **接口** | **变更类型** | **请求变更** | **响应变更** | **备注** |
 | :--- | :--- | :--- | :--- | :--- |
-| **SubmitInspection** | 请求字段新增 + 业务规则调整 | 新增可选 **due_date**，格式 **YYYY-MM-DD** | **免复核**：**status** 为 **in_progress**；<br>**需复核**：**status** 为 **pending_review** | 仅草稿可提交 |
-| **ReviewInspection** | 新接口 | **inspection_id**、**decision**：**pass** 或 **return** | **status**：通过为 **in_progress**，退回为 **draft** | 仅待复核点检单可操作 |
-| **SubmitInspectionResults** | 新接口 | **inspection_id**、**items**；每项含 **item_code**、**result** | **inspection_id**、**status** | 仅 **in_progress** 可提交；**items** 至少一项 |
-| **ListInspectionItems** | 新接口 | **inspection_id** | **items**：每项含 **id**、**item_code**、**result** | 历史点检单无明细时返回空列表 |
-| **CancelInspection** | 业务规则调整 | - | - | 草稿、待复核和点检中的点检单可取消 |
-| **FinishInspectionLegacy** | 接口删除 | - | - | 调用方迁移至 **SubmitInspectionResults** 后下线 |
+| **SubmitInspection** | 请求字段新增 + 业务规则调整 | 新增可选 **due_date**，格式 **YYYY-MM-DD**<br>未传不设期限，空串或无效日期拒绝提交 | **status** 新增 **pending_review**（待复核）<br>免复核仍返回 **in_progress**（点检中） | 仅草稿可提交<br>读取复核规则失败时，保留草稿，不按免复核处理 |
+| **ReviewInspection** | 新接口 | **inspection_id**、**decision**（**pass** 通过、**return** 退回） | **status**　通过为 **in_progress**，退回为 **draft** | 仅待复核的点检单可操作 |
+| **SubmitInspectionResults** | 新接口 | **inspection_id**、非空 **items**<br>每项传 **item_code** 和 **result**（**pass** 或 **fail**） | **inspection_id**、**status**（**completed**） | 仅点检中可提交，同一单内检查项编号不能重复<br>任一项写入失败，整单回滚，仍为点检中 |
+| **ListInspectionItems** | 新接口 | **inspection_id** | **items**，每项含 **id**、**item_code**、**result** | 没有逐项记录的旧单返回空列表 |
+| **CancelInspection** | 业务规则调整 | - | - | 草稿、待复核和点检中均可取消，已完成不可取消 |
+| **FinishInspectionLegacy** | 接口删除 | - | - | 调用方迁至 **SubmitInspectionResults** 后下线 |
 
 ## 3.2 内部接口变更说明
 
 | **接口** | **变更类型** | **请求变更** | **响应变更** | **备注** |
 | :--- | :--- | :--- | :--- | :--- |
-| **GetReviewPolicy** | 新接口 | **equipment_id** | **requires_review**：是否需要复核 | 提交点检单时调用；读取失败则提交失败 |
+| **GetReviewPolicy** | 新接口 | **equipment_id** | **requires_review**，是否需要复核 | 由设备规则服务提供。读取失败则提交失败，点检单保留草稿状态 |
 
 # 四、核心流程变化
 
 ## 4.1 提交与复核
 
 ### 无需复核的点检
-
-点检服务根据设备规则提交点检单，**免复核**时进入点检中。
 
 ```mermaid
 sequenceDiagram
@@ -62,8 +65,14 @@ sequenceDiagram
     participant D as 点检数据库
 
     U->>S: SubmitInspection（inspection_id, due_date）
-    S->>D: 查询点检单及设备编号
-    D-->>S: equipment_id
+    break 已传 due_date 且日期无效（含空串）
+        S-->>U: 拒绝提交，不修改点检单
+    end
+    S->>D: 查询点检单状态及设备编号
+    D-->>S: status, equipment_id
+    break 状态不是 draft
+        S-->>U: 状态冲突
+    end
     S->>P: GetReviewPolicy（equipment_id）
     alt 规则读取成功
         P-->>S: requires_review = false
@@ -72,13 +81,11 @@ sequenceDiagram
         S-->>U: in_progress
     else 规则读取失败
         P-->>S: 查询失败
-        S-->>U: 提交失败
+        S-->>U: 提交失败，保留草稿
     end
 ```
 
 ### 需要复核的点检
-
-**需复核**时进入待复核；通过后开始点检，退回后回到草稿。
 
 ```mermaid
 sequenceDiagram
@@ -90,8 +97,14 @@ sequenceDiagram
     participant D as 点检数据库
 
     U->>S: SubmitInspection（inspection_id, due_date）
-    S->>D: 查询点检单及设备编号
-    D-->>S: equipment_id
+    break 已传 due_date 且日期无效（含空串）
+        S-->>U: 拒绝提交，不修改点检单
+    end
+    S->>D: 查询点检单状态及设备编号
+    D-->>S: status, equipment_id
+    break 状态不是 draft
+        S-->>U: 状态冲突
+    end
     S->>P: GetReviewPolicy（equipment_id）
     alt 规则读取成功
         P-->>S: requires_review = true
@@ -99,25 +112,28 @@ sequenceDiagram
         D-->>S: 提交成功
         S-->>U: pending_review
         R->>S: ReviewInspection（inspection_id, decision）
-        S->>D: 锁定点检单并校验待复核状态
+        S->>D: 开启事务，锁定点检单并读取当前状态
+        D-->>S: status
+        break 状态不是 pending_review
+            S->>D: 结束事务
+            S-->>R: 状态冲突
+        end
         alt 复核通过
-            S->>D: 保存复核结果，状态改为 in_progress
+            S->>D: 保存复核结果，状态改为 in_progress 并提交
             D-->>S: 提交成功
             S-->>R: in_progress
         else 复核退回
-            S->>D: 保存复核结果，状态改为 draft
+            S->>D: 保存复核结果，状态改为 draft 并提交
             D-->>S: 提交成功
             S-->>R: draft
         end
     else 规则读取失败
         P-->>S: 查询失败
-        S-->>U: 提交失败
+        S-->>U: 提交失败，保留草稿
     end
 ```
 
 ## 4.2 提交点检结果
-
-逐项结果和完成状态在**同一事务**中保存。
 
 ```mermaid
 sequenceDiagram
@@ -129,9 +145,14 @@ sequenceDiagram
     U->>S: SubmitInspectionResults（inspection_id, items）
     S->>D: 开启事务并锁定点检单
     alt 状态为 in_progress
-        S->>D: 写入明细并更新状态为 completed
-        D-->>S: 提交成功
-        S-->>U: completed
+        S->>D: 同一事务内写入全部明细并更新状态
+        alt 全部写入成功
+            D-->>S: 事务提交成功
+            S-->>U: completed
+        else 任一写入失败
+            D-->>S: 事务回滚，状态仍为 in_progress
+            S-->>U: 提交失败
+        end
     else 状态不允许提交
         S->>D: 结束事务
         S-->>U: 状态冲突
@@ -140,7 +161,7 @@ sequenceDiagram
 
 ## 4.3 取消点检
 
-取消与提交结果锁定同一张点检单，按先提交的状态处理。
+**取消与提交结果同时发生时**，两者锁定同一张点检单。先成功的操作生效，后一个操作返回状态冲突。
 
 ```mermaid
 sequenceDiagram
@@ -163,6 +184,6 @@ sequenceDiagram
 
 # 五、兼容性
 
-已有点检单的 **due_date** 为空，查询明细时返回空列表；旧完成接口待调用方迁移后删除。
+先新增 **inspection_item** 和可空列 **inspection.due_date**，再上线新接口。
 
-部署时先新增表和可空字段，再上线新接口。
+旧点检单不补录完成期限和明细。点检中的旧单可以直接通过 **SubmitInspectionResults** 提交逐项结果。

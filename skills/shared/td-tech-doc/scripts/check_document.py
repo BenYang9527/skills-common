@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -106,8 +107,55 @@ def cells(line: str) -> list[str]:
     return parts
 
 
+def is_sequence(body: str) -> bool:
+    """忽略 Mermaid 配置前言和注释，识别时序图。"""
+    body = re.sub(r'(?s)^\s*---\s*\n.*?\n---\s*\n', '', body, count=1)
+    body = re.sub(r'(?s)%%\{.*?\}%%', '', body)
+    return bool(re.match(r'^(?:\s*%%[^\n]*\n)*\s*sequenceDiagram\b', body))
+
+
+def check_sequence_numbers(svg: Path) -> str | None:
+    """按 mmdc 输出的消息箭头计数，换行不另算一步。"""
+    try:
+        tree = ET.parse(svg)
+    except (ET.ParseError, OSError) as exc:
+        return f'无法读取时序图序号: {exc}'
+    # mmdc 按每条消息的文字、箭头、自动编号排列。只看首行，避免把换行说明算成下一步。
+    labels: list[str] = []
+    automatic: list[str] = []
+    first_line = ''
+    for node in tree.iter():
+        classes = node.get('class', '').split()
+        if any(c.startswith('messageLine') for c in classes):
+            labels.append(first_line)
+            first_line = ''
+        elif node.tag.endswith('}text'):
+            if 'sequenceNumber' in classes:
+                automatic.append(''.join(node.itertext()).strip())
+            elif 'messageText' in classes and not first_line:
+                first_line = ''.join(node.itertext()).strip()
+    if not labels:
+        return '无法识别时序图消息，需核对渲染结果和序号'
+
+    prefix = re.compile(r'^(\d+[A-Z]?(?:[.-]\d+)*)(?=\s|[.、：:])')
+    manual = [match[1] if (match := prefix.match(label)) else '' for label in labels]
+    if automatic:
+        if len(automatic) != len(labels) or len(set(automatic)) != len(labels):
+            return '自动序号缺失或重复，请检查 autonumber 是否覆盖所有消息'
+        # 正文可能以 200 OK 等数值开头，只在首项与对应自动序号相同时判为重复。
+        if any(a == m for a, m in zip(automatic, manual)):
+            return '时序图同时出现自动和手写序号，请只保留一种'
+    else:
+        if not all(manual) or len(set(manual)) != len(labels):
+            return '消息序号缺失或重复，建议在首条消息前使用 autonumber'
+        if all(n.isdigit() for n in manual) and manual != [str(i) for i in range(1, len(labels) + 1)]:
+            return '普通数字序号应从 1 开始连续递增'
+    return None
+
+
 def check(path: Path, required_headings: list[str], required_sequences: list[str],
-          mermaid_cli: str | None, require_mermaid_parse: bool) -> tuple[list[str], list[str]]:
+          mermaid_cli: str | None, require_mermaid_parse: bool,
+          require_numbered_sequences: bool = False) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     notes: list[str] = []
     lines = path.read_text(encoding='utf-8').splitlines()
@@ -189,7 +237,7 @@ def check(path: Path, required_headings: list[str], required_sequences: list[str
         end = next((line for line, level, _ in headings[i + 1:] if level <= depth), len(lines) + 1)
         found = [body for line, body in diagrams if start < line < end]
         if sequence_only:
-            found = [body for body in found if re.match(r'^(?:\s*%%[^\n]*\n)*\s*sequenceDiagram\b', body)]
+            found = [body for body in found if is_sequence(body)]
         if not found:
             kind = 'Mermaid 时序图' if sequence_only else 'Mermaid 图'
             errors.append(f'{start}: 指定章节 {required!r} 缺少 {kind}')
@@ -199,7 +247,8 @@ def check(path: Path, required_headings: list[str], required_sequences: list[str
         errors.append(f'找不到 Mermaid 解析器: {mermaid_cli}')
     if diagrams and not cli:
         note = '未执行 Mermaid 语法解析：未找到 mmdc；可用 --mermaid-cli 指定路径'
-        (errors if require_mermaid_parse else notes).append(note)
+        need_numbers = require_numbered_sequences and any(is_sequence(body) for _, body in diagrams)
+        (errors if require_mermaid_parse or need_numbers else notes).append(note)
     if cli:
         for line, diagram in diagrams:
             with tempfile.TemporaryDirectory(prefix='td-doc-mermaid-') as tmp:
@@ -213,6 +262,10 @@ def check(path: Path, required_headings: list[str], required_sequences: list[str
                 if result.returncode:
                     detail = (result.stderr or result.stdout).strip()
                     errors.append(f'{line}: Mermaid 解析失败: {detail[:1500]}')
+                elif require_numbered_sequences and is_sequence(diagram):
+                    problem = check_sequence_numbers(out)
+                    if problem:
+                        errors.append(f'{line}: {problem}')
     return errors, notes
 
 
@@ -223,9 +276,12 @@ def main() -> int:
     parser.add_argument('--require-sequence', action='append', default=[], metavar='标题', help='指定必须含 Mermaid 时序图的标题，可重复')
     parser.add_argument('--mermaid-cli', metavar='路径', help='Mermaid CLI（mmdc）路径；不指定时查找 PATH')
     parser.add_argument('--require-mermaid-parse', action='store_true', help='存在 Mermaid 图时要求实际运行 mmdc')
+    parser.add_argument('--require-numbered-sequences', action='store_true',
+                        help='用 mmdc 检查每张 Mermaid 时序图是否有消息序号')
     args = parser.parse_args()
     try:
-        errors, notes = check(args.document, args.require_diagram, args.require_sequence, args.mermaid_cli, args.require_mermaid_parse)
+        errors, notes = check(args.document, args.require_diagram, args.require_sequence, args.mermaid_cli, args.require_mermaid_parse,
+                              args.require_numbered_sequences)
     except OSError as exc:
         print(f'无法读取文档: {exc}', file=sys.stderr)
         return 2
